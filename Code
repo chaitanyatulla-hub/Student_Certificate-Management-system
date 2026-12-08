@@ -1,0 +1,439 @@
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Scanner;
+
+public class StudentCertificateManagement {
+    private static final Scanner sc = new Scanner(System.in);
+    private static final List<Student> students = new ArrayList<>();
+    private static final List<CertificateRequest> requests = new ArrayList<>();
+    private static final List<String> notifications = new ArrayList<>();
+    private static final List<Certificate> certificates = new ArrayList<>();
+    private static int nextRequestId = 1001;
+
+    static class Student {
+        String id, name, email, department, year, phone;
+
+        Student(String id, String name, String email, String department,
+                String year, String phone) {
+            this.id = id;
+            this.name = name;
+            this.email = email;
+            this.department = department;
+            this.year = year;
+            this.phone = phone;
+        }
+    }
+
+    static class CertificateRequest {
+        int requestId;
+        String studentId, certificateType, purpose, status;
+        boolean verified;
+
+        CertificateRequest(int requestId, String studentId,
+                           String certificateType, String purpose) {
+            this.requestId = requestId;
+            this.studentId = studentId;
+            this.certificateType = certificateType;
+            this.purpose = purpose;
+            this.status = "PENDING";
+            this.verified = false;
+        }
+    }
+
+    static class Certificate {
+        String certificateNumber, studentId, studentName, certificateType, issueDate;
+
+        Certificate(String certificateNumber, String studentId, String studentName,
+                    String certificateType, String issueDate) {
+            this.certificateNumber = certificateNumber;
+            this.studentId = studentId;
+            this.studentName = studentName;
+            this.certificateType = certificateType;
+            this.issueDate = issueDate;
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.println("=========================================");
+        System.out.println("   STUDENT CERTIFICATE MANAGEMENT SYSTEM");
+        System.out.println("=========================================");
+
+        while (true) {
+            System.out.println("\nMAIN MENU");
+            System.out.println("1. Admin Module");
+            System.out.println("2. Student Module");
+            System.out.println("3. Exit");
+            int choice = readInt("Enter choice: ");
+
+            switch (choice) {
+                case 1 -> adminMenu();
+                case 2 -> studentMenu();
+                case 3 -> {
+                    System.out.println("Thank you for using SCMS.");
+                    return;
+                }
+                default -> System.out.println("Invalid choice. Try again.");
+            }
+        }
+    }
+
+private static void adminMenu() {
+        while (true) {
+            System.out.println("\n--- ADMIN MODULE ---");
+            System.out.println("1. Dashboard");
+            System.out.println("2. View All Students");
+            System.out.println("3. Certificate Management");
+            System.out.println("4. Verify Student");
+            System.out.println("5. Generate Certificate");
+            System.out.println("6. Reports");
+            System.out.println("7. Back");
+            int choice = readInt("Enter choice: ");
+
+            switch (choice) {
+                case 1 -> showDashboard();
+                case 2 -> viewStudents();
+                case 3 -> manageRequests();
+                case 4 -> verifyStudent();
+                case 5 -> generateCertificate();
+                case 6 -> showReports();
+                case 7 -> { return; }
+                default -> System.out.println("Invalid choice.");
+            }
+        }
+    }
+
+
+private static void registerStudent() {
+        System.out.println("\n--- STUDENT REGISTRATION ---");
+        String id = readLine("Student ID: ");
+        if (findStudent(id) != null) {
+            System.out.println("This Student ID is already registered.");
+            return;
+        }
+        String name = readLine("Full Name: ");
+        String email = readLine("Email: ");
+        String department = readLine("Department: ");
+        String year = readLine("Year of Study: ");
+        String phone = readLine("Phone Number: ");
+
+        students.add(new Student(id, name, email, department, year, phone));
+        notifications.add("New student registered: " + id);
+        System.out.println("Student registered successfully.");
+    }
+
+    private static Student studentLogin() {
+        System.out.println("\n--- STUDENT LOGIN ---");
+        String id = readLine("Student ID: ");
+        String email = readLine("Email: ");
+        for (Student s : students) {
+            if (s.id.equalsIgnoreCase(id) && s.email.equalsIgnoreCase(email)) {
+                System.out.println("Login successful. Welcome, " + s.name + ".");
+                return s;
+            }
+        }
+        System.out.println("Invalid Student ID or email. Please register first.");
+        return null;
+    }
+
+    private static void studentMenu() {
+        while (true) {
+            System.out.println("\n--- STUDENT MODULE ---");
+            System.out.println("1. Student Registration");
+            System.out.println("2. Student Login");
+            System.out.println("3. Back");
+            int choice = readInt("Enter choice: ");
+
+            switch (choice) {
+                case 1 -> registerStudent();
+                case 2 -> {
+                    Student loggedIn = studentLogin();
+                    if (loggedIn != null) studentServices(loggedIn);
+                }
+                case 3 -> { return; }
+                default -> System.out.println("Invalid choice.");
+            }
+        }
+    }
+
+    private static void studentServices(Student student) {
+        while (true) {
+            System.out.println("\nWelcome " + student.name);
+            System.out.println("1. Request Certificate");
+            System.out.println("2. View My Requests");
+            System.out.println("3. View Notifications");
+            System.out.println("4. Download/View Certificate");
+            System.out.println("5. Logout");
+            int choice = readInt("Enter choice: ");
+
+            switch (choice) {
+                case 1 -> requestCertificate(student);
+                case 2 -> viewMyRequests(student);
+                case 3 -> viewNotifications();
+                case 4 -> downloadCertificate(student);
+                case 5 -> { return; }
+                default -> System.out.println("Invalid choice.");
+            }
+        }
+    }
+
+
+private static void requestCertificate(Student student) {
+        System.out.println("\nCERTIFICATE TYPES");
+        System.out.println("1. Bonafide Certificate");
+        System.out.println("2. Study Certificate");
+        System.out.println("3. Transfer Certificate");
+        System.out.println("4. Course Completion Certificate");
+        System.out.println("5. Character Certificate");
+        int choice = readInt("Choose certificate type: ");
+
+        String type = switch (choice) {
+            case 1 -> "Bonafide Certificate";
+            case 2 -> "Study Certificate";
+            case 3 -> "Transfer Certificate";
+            case 4 -> "Course Completion Certificate";
+            case 5 -> "Character Certificate";
+            default -> null;
+        };
+
+        if (type == null) {
+            System.out.println("Invalid certificate type.");
+            return;
+        }
+
+        String purpose = readLine("Purpose of certificate: ");
+        CertificateRequest request =
+                new CertificateRequest(nextRequestId++, student.id, type, purpose);
+        requests.add(request);
+        notifications.add("Request " + request.requestId + " submitted by " + student.name);
+        System.out.println("Request submitted successfully.");
+        System.out.println("Your Request ID is: " + request.requestId);
+    }
+
+    private static void manageRequests() {
+        System.out.println("\n--- CERTIFICATE MANAGEMENT ---");
+        if (requests.isEmpty()) {
+            System.out.println("No certificate requests available.");
+            return;
+        }
+        for (CertificateRequest r : requests) {
+            printRequest(r);
+        }
+        int id = readInt("Enter Request ID to process (0 to cancel): ");
+        if (id == 0) return;
+
+        CertificateRequest request = findRequest(id);
+        if (request == null) {
+            System.out.println("Request not found.");
+            return;
+        }
+
+        System.out.println("1. Approve");
+        System.out.println("2. Reject");
+        int action = readInt("Choose action: ");
+
+        if (action == 1) {
+            request.status = "APPROVED";
+            notifications.add("Your request " + id + " has been approved.");
+            System.out.println("Request approved.");
+        } else if (action == 2) {
+            request.status = "REJECTED";
+            notifications.add("Your request " + id + " has been rejected.");
+            System.out.println("Request rejected.");
+        } else {
+            System.out.println("Invalid action.");
+        }
+    }
+
+    private static void verifyStudent() {
+        System.out.println("\n--- STUDENT VERIFICATION ---");
+        String id = readLine("Enter Student ID: ");
+        Student student = findStudent(id);
+        if (student == null) {
+            System.out.println("Student record not found.");
+            return;
+        }
+        System.out.println("Student record found.");
+        System.out.println("Name: " + student.name);
+        System.out.println("Department: " + student.department);
+        System.out.println("Email: " + student.email);
+
+        boolean foundRequest = false;
+        for (CertificateRequest r : requests) {
+            if (r.studentId.equalsIgnoreCase(id)) {
+                r.verified = true;
+                foundRequest = true;
+            }
+        }
+        System.out.println(foundRequest
+                ? "Student details marked as verified for their requests."
+                : "No certificate request exists for this student yet.");
+    }
+
+
+private static void generateCertificate() {
+        System.out.println("\n--- CERTIFICATE GENERATION ---");
+        int id = readInt("Enter approved Request ID: ");
+        CertificateRequest request = findRequest(id);
+        if (request == null) {
+            System.out.println("Request not found.");
+            return;
+        }
+        if (!request.status.equals("APPROVED")) {
+            System.out.println("Only approved requests can generate certificates.");
+            return;
+        }
+        Student student = findStudent(request.studentId);
+        if (student == null) {
+            System.out.println("Student record not found.");
+            return;
+        }
+
+        String number = "SCMS-" + request.requestId;
+        if (findCertificate(number) != null) {
+            System.out.println("Certificate already generated: " + number);
+            return;
+        }
+
+        String date = LocalDate.now().toString();
+        certificates.add(new Certificate(number, student.id, student.name,
+                request.certificateType, date));
+        notifications.add("Certificate " + number + " has been generated.");
+        System.out.println("Certificate generated successfully: " + number);
+    }
+
+    private static void downloadCertificate(Student student) {
+        System.out.println("\n--- CERTIFICATE DOWNLOAD ---");
+        boolean found = false;
+        for (Certificate c : certificates) {
+            if (c.studentId.equalsIgnoreCase(student.id)) {
+                found = true;
+                System.out.println("\n=========================================");
+                System.out.println("               CERTIFICATE");
+                System.out.println("=========================================");
+                System.out.println("This is to certify that");
+                System.out.println("Name          : " + c.studentName);
+                System.out.println("Student ID    : " + c.studentId);
+                System.out.println("Certificate   : " + c.certificateType);
+                System.out.println("Certificate No: " + c.certificateNumber);
+                System.out.println("Issue Date    : " + c.issueDate);
+                System.out.println("=========================================");
+                System.out.println("(Console demonstration; PDF download is not implemented.)");
+            }
+        }
+        if (!found) {
+            System.out.println("No generated certificate found for your account.");
+        }
+    }
+
+    private static void viewNotifications() {
+        System.out.println("\n--- NOTIFICATIONS ---");
+        if (notifications.isEmpty()) {
+            System.out.println("No notifications.");
+            return;
+        }
+        for (String message : notifications) {
+            System.out.println("- " + message);
+        }
+    }
+
+    private static void showReports() {
+        int approved = 0, pending = 0, rejected = 0;
+        for (CertificateRequest r : requests) {
+            switch (r.status) {
+                case "APPROVED" -> approved++;
+                case "PENDING" -> pending++;
+                case "REJECTED" -> rejected++;
+            }
+        }
+        System.out.println("\n--- SCMS REPORT ---");
+        System.out.println("Total Students             : " + students.size());
+        System.out.println("Total Certificate Requests : " + requests.size());
+        System.out.println("Approved Requests          : " + approved);
+        System.out.println("Pending Requests           : " + pending);
+        System.out.println("Rejected Requests          : " + rejected);
+        System.out.println("Certificates Generated     : " + certificates.size());
+    }
+
+
+
+private static void showDashboard() {
+        System.out.println("\n--- ADMIN DASHBOARD ---");
+        System.out.println("Registered Students   : " + students.size());
+        System.out.println("Certificate Requests  : " + requests.size());
+        System.out.println("Certificates Generated: " + certificates.size());
+        showReports();
+    }
+
+    private static void viewStudents() {
+        System.out.println("\n--- REGISTERED STUDENTS ---");
+        if (students.isEmpty()) {
+            System.out.println("No students registered.");
+            return;
+        }
+        for (Student s : students) {
+            System.out.println(s.id + " | " + s.name + " | " + s.department
+                    + " | " + s.email + " | " + s.phone);
+        }
+    }
+
+    private static void viewMyRequests(Student student) {
+        System.out.println("\n--- MY CERTIFICATE REQUESTS ---");
+        boolean found = false;
+        for (CertificateRequest r : requests) {
+            if (r.studentId.equalsIgnoreCase(student.id)) {
+                printRequest(r);
+                found = true;
+            }
+        }
+        if (!found) {
+            System.out.println("You have not submitted any requests.");
+        }
+    }
+
+    private static void printRequest(CertificateRequest r) {
+        System.out.println("Request ID: " + r.requestId
+                + " | Student ID: " + r.studentId
+                + " | Type: " + r.certificateType
+                + " | Status: " + r.status
+                + " | Verified: " + r.verified);
+    }
+
+    private static Student findStudent(String id) {
+        for (Student s : students) {
+            if (s.id.equalsIgnoreCase(id)) return s;
+        }
+        return null;
+    }
+
+    private static CertificateRequest findRequest(int id) {
+        for (CertificateRequest r : requests) {
+            if (r.requestId == id) return r;
+        }
+        return null;
+    }
+
+    private static Certificate findCertificate(String number) {
+        for (Certificate c : certificates) {
+            if (c.certificateNumber.equalsIgnoreCase(number)) return c;
+        }
+        return null;
+    }
+
+    private static int readInt(String prompt) {
+        while (true) {
+            System.out.print(prompt);
+            String value = sc.nextLine().trim();
+            try {
+                return Integer.parseInt(value);
+            } catch (NumberFormatException ex) {
+                System.out.println("Please enter a valid number.");
+            }
+        }
+    }
+
+    private static String readLine(String prompt) {
+        System.out.print(prompt);
+        return sc.nextLine().trim();
+    }
+}
